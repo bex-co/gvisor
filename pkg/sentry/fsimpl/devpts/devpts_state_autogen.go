@@ -172,6 +172,12 @@ func (l *lineDiscipline) StateFields() []string {
 		"terminal",
 		"packet",
 		"packetStatus",
+		"lnext",
+		"canonColumn",
+		"erasing",
+		"stopped",
+		"tcoStopped",
+		"masterStopped",
 	}
 }
 
@@ -191,6 +197,12 @@ func (l *lineDiscipline) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.Save(8, &l.terminal)
 	stateSinkObject.Save(9, &l.packet)
 	stateSinkObject.Save(10, &l.packetStatus)
+	stateSinkObject.Save(11, &l.lnext)
+	stateSinkObject.Save(12, &l.canonColumn)
+	stateSinkObject.Save(13, &l.erasing)
+	stateSinkObject.Save(14, &l.stopped)
+	stateSinkObject.Save(15, &l.tcoStopped)
+	stateSinkObject.Save(16, &l.masterStopped)
 }
 
 func (l *lineDiscipline) afterLoad(context.Context) {}
@@ -208,6 +220,12 @@ func (l *lineDiscipline) StateLoad(ctx context.Context, stateSourceObject state.
 	stateSourceObject.Load(8, &l.terminal)
 	stateSourceObject.Load(9, &l.packet)
 	stateSourceObject.Load(10, &l.packetStatus)
+	stateSourceObject.Load(11, &l.lnext)
+	stateSourceObject.Load(12, &l.canonColumn)
+	stateSourceObject.Load(13, &l.erasing)
+	stateSourceObject.Load(14, &l.stopped)
+	stateSourceObject.Load(15, &l.tcoStopped)
+	stateSourceObject.Load(16, &l.masterStopped)
 }
 
 func (o *outputQueueTransformer) StateTypeName() string {
@@ -351,6 +369,7 @@ func (q *queue) StateFields() []string {
 		"waitBuf",
 		"waitBufLen",
 		"readable",
+		"lineEnds",
 		"transformer",
 	}
 }
@@ -364,7 +383,8 @@ func (q *queue) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.Save(1, &q.waitBuf)
 	stateSinkObject.Save(2, &q.waitBufLen)
 	stateSinkObject.Save(3, &q.readable)
-	stateSinkObject.Save(4, &q.transformer)
+	stateSinkObject.Save(4, &q.lineEnds)
+	stateSinkObject.Save(5, &q.transformer)
 }
 
 func (q *queue) afterLoad(context.Context) {}
@@ -375,7 +395,8 @@ func (q *queue) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(1, &q.waitBuf)
 	stateSourceObject.Load(2, &q.waitBufLen)
 	stateSourceObject.Load(3, &q.readable)
-	stateSourceObject.Load(4, &q.transformer)
+	stateSourceObject.Load(4, &q.lineEnds)
+	stateSourceObject.Load(5, &q.transformer)
 }
 
 func (ri *replicaInode) StateTypeName() string {
