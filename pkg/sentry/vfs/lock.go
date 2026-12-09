@@ -120,3 +120,43 @@ func (fl *FileLocks) TestPOSIX(ctx context.Context, uid fslock.UniqueID, t fsloc
 	_, ofd := uid.(*FileDescription)
 	return l.posix.TestRegion(ctx, uid, t, r, ofd), nil
 }
+
+// HeldBSD returns the strongest BSD-style lock any holder has on the file.
+func (fl *FileLocks) HeldBSD() (t fslock.LockType, held bool) {
+	l := fl.peek()
+	if l == nil {
+		return t, false
+	}
+	l.bsd.Held(fslock.LockRange{0, fslock.LockEOF}, func(_ fslock.LockRange, lt fslock.LockType, h bool) {
+		t, held = lt, h
+	})
+	return t, held
+}
+
+// HeldPOSIX calls fn, in order, for each part of r with the strongest
+// POSIX-style lock any holder has on it, or held false where none is held.
+func (fl *FileLocks) HeldPOSIX(r fslock.LockRange, fn func(r fslock.LockRange, t fslock.LockType, held bool)) {
+	l := fl.peek()
+	if l == nil {
+		if r.Start < r.End {
+			fn(r, fslock.ReadLock, false)
+		}
+		return
+	}
+	l.posix.Held(r, fn)
+}
+
+// OwnedPOSIX returns the parts of r that uid holds a POSIX-style lock on.
+func (fl *FileLocks) OwnedPOSIX(uid fslock.UniqueID, r fslock.LockRange) ([]fslock.LockRange, []fslock.LockType, []fslock.OwnerInfo) {
+	l := fl.peek()
+	if l == nil {
+		return nil, nil, nil
+	}
+	return l.posix.Owned(uid, r)
+}
+
+// RelockPOSIX takes a POSIX-style lock for uid without blocking, as uid held
+// it before (owner gives the process and whether it is an OFD lock).
+func (fl *FileLocks) RelockPOSIX(ctx context.Context, uid fslock.UniqueID, owner fslock.OwnerInfo, t fslock.LockType, r fslock.LockRange) error {
+	return fl.get().posix.LockRegion(ctx, uid, owner.PID, t, r, owner.OFD, false)
+}

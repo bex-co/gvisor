@@ -60,7 +60,14 @@ var allowedSyscalls = seccomp.MakeSyscallRules(map[uintptr]seccomp.SyscallRule{
 			seccomp.AnyValue{},
 			seccomp.EqualTo(unix.F_GETFD),
 		},
+		// File locks on shared gofer mounts are mirrored on the host
+		// (fsimpl/gofer/host_lock.go).
+		seccomp.PerArg{
+			seccomp.AnyValue{},
+			seccomp.EqualTo(unix.F_OFD_SETLK),
+		},
 	},
+	unix.SYS_FLOCK: seccomp.MatchAll{},
 	unix.SYS_FSTAT: seccomp.MatchAll{},
 	unix.SYS_FSTATFS: seccomp.PerArg{
 		seccomp.NonNegativeFD{},

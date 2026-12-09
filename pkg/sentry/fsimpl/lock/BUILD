@@ -58,6 +58,7 @@ go_test(
     name = "lock_test",
     size = "small",
     srcs = [
+        "held_test.go",
         "lock_range_test.go",
         "lock_test.go",
     ],
