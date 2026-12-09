@@ -981,6 +981,9 @@ type inode struct {
 
 	locks vfs.FileLocks
 
+	// hostLocks mirrors locks onto the host file on a shared mount.
+	hostLocks hostFileLocks `state:"nosave"`
+
 	// Inotify watches for this inode.
 	//
 	// Note that inotify may behave unexpectedly in the presence of hard links,
@@ -2337,14 +2340,29 @@ func (fd *fileDescription) RemoveXattr(ctx context.Context, name string) error {
 
 // LockBSD implements vfs.FileDescriptionImpl.LockBSD.
 func (fd *fileDescription) LockBSD(ctx context.Context, uid fslock.UniqueID, ownerPID int32, t fslock.LockType, block bool) error {
+	if d := fd.dentry(); d.usesHostLocks() {
+		return fd.lockBSD(ctx, d, uid, ownerPID, t, block)
+	}
 	fd.lockLogging.Do(func() {
 		log.Infof("File lock using gofer file handled internally.")
 	})
 	return fd.LockFD.LockBSD(ctx, uid, ownerPID, t, block)
 }
 
+// UnlockBSD implements vfs.FileDescriptionImpl.UnlockBSD.
+func (fd *fileDescription) UnlockBSD(ctx context.Context, uid fslock.UniqueID) error {
+	if d := fd.dentry(); d.usesHostLocks() {
+		fd.unlockBSD(ctx, d, uid)
+		return nil
+	}
+	return fd.LockFD.UnlockBSD(ctx, uid)
+}
+
 // LockPOSIX implements vfs.FileDescriptionImpl.LockPOSIX.
 func (fd *fileDescription) LockPOSIX(ctx context.Context, uid fslock.UniqueID, ownerPID int32, t fslock.LockType, r fslock.LockRange, block bool) error {
+	if d := fd.dentry(); d.usesHostLocks() {
+		return fd.lockPOSIX(ctx, d, uid, ownerPID, t, r, block)
+	}
 	fd.lockLogging.Do(func() {
 		log.Infof("Range lock using gofer file handled internally.")
 	})
@@ -2353,6 +2371,9 @@ func (fd *fileDescription) LockPOSIX(ctx context.Context, uid fslock.UniqueID, o
 
 // UnlockPOSIX implements vfs.FileDescriptionImpl.UnlockPOSIX.
 func (fd *fileDescription) UnlockPOSIX(ctx context.Context, uid fslock.UniqueID, r fslock.LockRange) error {
+	if d := fd.dentry(); d.usesHostLocks() {
+		return fd.unlockPOSIX(ctx, d, uid, r)
+	}
 	return fd.Locks().UnlockPOSIX(ctx, uid, r)
 }
 

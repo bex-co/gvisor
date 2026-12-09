@@ -539,6 +539,64 @@ func (l *Locks) TestRegion(ctx context.Context, uid UniqueID, t LockType, r Lock
 	return f
 }
 
+// Held calls fn, in order, for each part of r: with the strongest lock any
+// holder has on it (WriteLock or ReadLock), or with held false where no lock
+// is held. Adjacent parts with the same answer are merged.
+func (l *Locks) Held(r LockRange, fn func(r LockRange, t LockType, held bool)) {
+	type part struct {
+		r    LockRange
+		t    LockType
+		held bool
+	}
+	var parts []part
+	add := func(start, end uint64, t LockType, held bool) {
+		if start >= end {
+			return
+		}
+		if n := len(parts); n > 0 && parts[n-1].r.End == start && parts[n-1].held == held && (!held || parts[n-1].t == t) {
+			parts[n-1].r.End = end
+			return
+		}
+		parts = append(parts, part{LockRange{start, end}, t, held})
+	}
+	l.mu.Lock()
+	cur := r.Start
+	for seg := l.locks.LowerBoundSegment(r.Start); seg.Ok() && seg.Start() < r.End; seg = seg.NextSegment() {
+		start, end := max(seg.Start(), r.Start), min(seg.End(), r.End)
+		add(cur, start, ReadLock, false)
+		switch lock := seg.Value(); {
+		case lock.Writer != nil:
+			add(start, end, WriteLock, true)
+		case len(lock.Readers) > 0:
+			add(start, end, ReadLock, true)
+		default:
+			add(start, end, ReadLock, false)
+		}
+		cur = end
+	}
+	add(cur, r.End, ReadLock, false)
+	l.mu.Unlock()
+	for _, p := range parts {
+		fn(p.r, p.t, p.held)
+	}
+}
+
+// Owned returns the parts of r that uid holds a lock on, with its type.
+func (l *Locks) Owned(uid UniqueID, r LockRange) (rs []LockRange, ts []LockType, owners []OwnerInfo) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for seg := l.locks.LowerBoundSegment(r.Start); seg.Ok() && seg.Start() < r.End; seg = seg.NextSegment() {
+		lr := LockRange{max(seg.Start(), r.Start), min(seg.End(), r.End)}
+		lock := seg.Value()
+		if lock.Writer == uid {
+			rs, ts, owners = append(rs, lr), append(ts, WriteLock), append(owners, lock.WriterInfo)
+		} else if info, ok := lock.Readers[uid]; ok {
+			rs, ts, owners = append(rs, lr), append(ts, ReadLock), append(owners, info)
+		}
+	}
+	return rs, ts, owners
+}
+
 func (l *Locks) testRegion(r LockRange, check func(lock Lock, start, length uint64) bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
