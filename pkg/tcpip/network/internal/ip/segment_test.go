@@ -16,7 +16,6 @@ package ip_test
 
 import (
 	"bytes"
-	"net/netip"
 	"slices"
 	"testing"
 
@@ -31,8 +30,8 @@ import (
 const segmentTestSeqNum = 100
 
 var (
-	segmentTestSrc = netip.AddrFrom4([4]byte{10, 0, 0, 1})
-	segmentTestDst = netip.AddrFrom4([4]byte{10, 0, 0, 2})
+	segmentTestSrc = tcpip.AddrFrom4([4]byte{10, 0, 0, 1})
+	segmentTestDst = tcpip.AddrFrom4([4]byte{10, 0, 0, 2})
 )
 
 // newForwardedTCPPacket returns a forwarded IPv4 TCP packet with its network

@@ -3675,8 +3675,8 @@ func TestForwardingGROPacket(t *testing.T) {
 				endpoints[nicID] = ep
 			}
 			s.SetRouteTable([]tcpip.Route{
-				{Destination: incomingIPv6Addr.Masked(), NIC: incomingNICID},
-				{Destination: outgoingIPv6Addr.Masked(), NIC: outgoingNICID},
+				{Destination: incomingIPv6Addr.Subnet(), NIC: incomingNICID},
+				{Destination: outgoingIPv6Addr.Subnet(), NIC: outgoingNICID},
 			})
 			if err := s.SetForwardingDefaultAndAllNICs(ProtocolNumber, true); err != nil {
 				t.Fatalf("s.SetForwardingDefaultAndAllNICs(%d, true): %s", ProtocolNumber, err)

@@ -16,7 +16,6 @@ package gro
 
 import (
 	"math/bits"
-	"net/netip"
 	"slices"
 	"testing"
 
@@ -87,8 +86,8 @@ func newTCPv4Packet(seq uint32, payloadLen int) *stack.PacketBuffer {
 		TotalLength: uint16(len(buf)),
 		TTL:         64,
 		Protocol:    uint8(header.TCPProtocolNumber),
-		SrcAddr:     netip.AddrFrom4([4]byte{10, 0, 0, 1}),
-		DstAddr:     netip.AddrFrom4([4]byte{10, 0, 0, 2}),
+		SrcAddr:     tcpip.AddrFrom4([4]byte{10, 0, 0, 1}),
+		DstAddr:     tcpip.AddrFrom4([4]byte{10, 0, 0, 2}),
 	})
 	header.TCP(buf[header.IPv4MinimumSize:]).Encode(&header.TCPFields{
 		SrcPort:    1234,
