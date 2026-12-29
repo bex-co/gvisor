@@ -105,6 +105,11 @@ type Config struct {
 	// DO NOT call it directly, use GetOverlay2() instead.
 	Overlay2 Overlay2 `flag:"overlay2"`
 
+	// InternalTmpfs is whether to mount an internal tmpfs on '/tmp' when the
+	// spec does not mount '/tmp' and the container's '/tmp' is empty or
+	// missing. When false, '/tmp' stays on the container's root filesystem.
+	InternalTmpfs bool `flag:"internal-tmpfs"`
+
 	// FSGoferHostUDS is deprecated: use host-uds=all.
 	FSGoferHostUDS bool `flag:"fsgofer-host-uds"`
 
